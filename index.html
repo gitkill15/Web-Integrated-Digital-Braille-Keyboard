@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Braille Control Dashboard</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+:root{
+    --bg-dark: linear-gradient(135deg, #1e3c72, #2a5298, #00c6ff, #0072ff);
+    --bg-light: #ffffff;
+}
+
+/* GLOBAL */
+body{
+    margin:0;
+    font-family:'Poppins',sans-serif;
+    background:var(--bg-dark);
+    color:white;
+}
+
+/* ===== RUNNING QUOTES TICKER ===== */
+.quote-ticker{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    background:rgba(0,0,0,0.25);
+    backdrop-filter:blur(6px);
+    padding:10px 0;
+    overflow:hidden;
+    white-space:nowrap;
+    z-index:1000;
+}
+
+.quote-track{
+    display:inline-block;
+    animation: scrollQuotes 18s linear infinite;
+}
+
+.quote{
+    display:inline-block;
+    margin-right:80px;
+    font-size:16px;
+    color:#ffeb99;
+}
+
+@keyframes scrollQuotes{
+    from{ transform:translateX(100%); }
+    to{ transform:translateX(-100%); }
+}
+
+/* ===== SPLIT HOMEPAGE ===== */
+#dashboard{
+    width:100%;
+    height:100vh;
+    display:grid;
+    grid-template-columns: 55% 45%;
+    align-items:center;
+    padding:80px 60px 60px 60px;
+    box-sizing:border-box;
+}
+
+/* HERO */
+.hero h1{
+    font-size: 60px;
+    font-weight:700;
+    line-height:1.1;
+}
+
+.hero h1 span{
+    color:#ffcc00;
+}
+
+/* BUTTON ROW */
+.button-row{
+    margin-top:25px;
+    display:flex;
+    gap:15px;
+}
+
+/* ===== STATS CARD ===== */
+.stats-card{
+    background: linear-gradient(135deg, #ffffff, #eef3ff);
+    color:black;
+    border-radius:28px;
+    padding:35px;
+    box-shadow:0 12px 35px rgba(0,0,0,0.15);
+    max-width:520px;
+    margin:auto;
+}
+
+/* DEVICE BOX */
+.device-center{
+    position: relative;
+    background: linear-gradient(90deg, #e8f0ff, #f3f7ff);
+    padding:20px;
+    border-radius:16px;
+    font-size:22px;
+    font-weight:600;
+    text-align:center;
+    margin:15px 0 20px 0;
+}
+
+/* BUTTONS */
+button{
+    min-width: 220px;
+    min-height: 60px;
+    padding:14px 22px;
+    border:none;
+    border-radius:35px;
+    background:linear-gradient(90deg,#ff7a18,#ffcc00);
+    color:black;
+    font-size:18px;
+    font-weight:600;
+    cursor:pointer;
+}
+
+/* LIVE NOTEPAD BUTTON (hidden until connected) */
+#openNotepadBtn{
+    display:none;
+    background:linear-gradient(90deg,#00c6ff,#0072ff);
+    color:white;
+}
+
+/* NOTEPAD */
+#notepad{
+    display:none;
+    width:100%;
+    height:100vh;
+    background:rgba(10, 15, 25, 0.95);
+    color:white;
+    padding:20px;
+}
+
+.notepad-panel{
+    width: 90%;
+    max-width: 1000px;
+    height: 85vh;
+    margin: auto;
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(12px);
+    border-radius: 20px;
+    padding: 20px;
+}
+
+#editor{
+    width:100%;
+    height: 65vh;
+    background: rgba(0,0,0,0.4);
+    color:white;
+    border:none;
+    border-radius: 12px;
+    padding: 15px;
+    font-size: 20px;
+}
+
+/* LIGHT MODE */
+.light-mode{
+    background:#ffffff;
+    color:black;
+}
+</style>
+</head>
+
+<body onload="speak('Device not connected')">
+
+<!-- QUOTES -->
+<div class="quote-ticker">
+    <div class="quote-track">
+        <span class="quote">“Disability is not inability.” — Stephen Hawking</span>
+        <span class="quote">“Different, not less.” — Temple Grandin</span>
+        <span class="quote">“Design for all, include everyone.” — Accessibility Advocate</span>
+    </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+
+  <div class="hero">
+    <h1>Connect.<br><span>Communicate.</span><br>Empower.</h1>
+
+    <div class="button-row">
+      <button 
+        onclick="connect()" 
+        onmouseover="speakButton('Connect')"
+        onfocus="speakButton('Connect')">
+        🔌 Connect Arduino
+      </button>
+
+      <button 
+        onclick="toggleTheme()" 
+        onmouseover="speakButton('Theme')"
+        onfocus="speakButton('Theme')">
+        🌓 Dark / Light
+      </button>
+
+      <button 
+        id="openNotepadBtn"
+        onclick="openNotepad()"
+        onmouseover="speakButton('Notepad')"
+        onfocus="speakButton('Notepad')">
+        📝 Open Notepad
+      </button>
+    </div>
+  </div>
+
+  <div class="stats-card">
+    <h3>Live System Status</h3>
+
+    <div class="device-center" id="deviceBox">
+      📡 Device: <span id="device">Not Connected</span>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat">✍ Letters Sent: <span id="letters">0</span></div>
+      <div class="stat">🗑 Deletes: <span id="deletes">0</span></div>
+      <div class="stat">🌓 Theme: <span id="themeLabel">Dark</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTEPAD -->
+<div id="notepad">
+  <div class="notepad-panel">
+
+    <h2>📝 Braille Smart Notepad</h2>
+
+    <div style="display:flex; gap:12px;">
+      <button 
+        onclick="copyText()" 
+        onmouseover="speakButton('Copy')"
+        onfocus="speakButton('Copy')">
+        📋 Copy
+      </button>
+
+      <button 
+        onclick="goBack()" 
+        onmouseover="speakButton('Back')"
+        onfocus="speakButton('Back')">
+        ← Back
+      </button>
+    </div>
+
+    <textarea id="editor" placeholder="Waiting for Braille input..."></textarea>
+
+  </div>
+</div>
+
+<audio id="typeSound" src="https://www.fesliyanstudios.com/play-mp3/387"></audio>
+
+<script>
+let port;
+let text = "";
+let currentWord = "";
+let letterCount = 0;
+let deleteCount = 0;
+let darkMode = true;
+let connected = false;
+
+/* ---------- FAST, NON-LAGGY SPEECH ---------- */
+function speak(msg){
+    window.speechSynthesis.cancel();   // STOP previous speech (prevents lag)
+
+    let s = new SpeechSynthesisUtterance(msg);
+    s.rate = 1.1;   // slightly faster
+    s.pitch = 1;
+    s.volume = 1;
+
+    window.speechSynthesis.speak(s);
+}
+
+function speakButton(name){
+    speak(name);
+}
+
+/* ---------- CONNECTION ---------- */
+async function connect(){
+    speak("Connecting");
+
+    try{
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 9600 });
+
+        connected = true;
+        document.getElementById("device").innerText = "Arduino (Connected)";
+        document.getElementById("openNotepadBtn").style.display = "inline-block";
+
+        speak("Connected");
+
+        const reader = port.readable.getReader();
+
+        while(true){
+            const {value, done} = await reader.read();
+            if(done) break;
+
+            let received = new TextDecoder().decode(value);
+
+            for(let ch of received){
+
+                if(ch === "~"){   // DELETE
+                    text = text.slice(0,-1);
+                    currentWord = currentWord.slice(0,-1);
+                    deleteCount++;
+                    speak("Deleted");
+                }
+
+                else if(ch === "|"){  // ENTER = word end
+                    let wordToRead = currentWord;
+                    text += " ";
+                    currentWord = "";
+                    speak(wordToRead);   // read full word
+                }
+
+                else{   // LETTER or NUMBER
+                    text += ch;
+                    currentWord += ch;
+                    letterCount++;
+                    playTypingSound();
+
+                    if (ch >= "A" && ch <= "Z") {
+                        speak(ch);   // just say the letter (fast & clear)
+                    } 
+                    else if (!isNaN(ch)) {
+                        speak("Number " + ch);
+                    }
+                }
+
+                document.getElementById("editor").value = text;
+                document.getElementById("letters").innerText = letterCount;
+                document.getElementById("deletes").innerText = deleteCount;
+            }
+        }
+    }
+    catch(err){
+        connected = false;
+        document.getElementById("device").innerText = "Not Connected";
+        document.getElementById("openNotepadBtn").style.display = "none";
+        speak("Connection failed");
+        console.error(err);
+    }
+}
+
+/* ---------- NAVIGATION ---------- */
+function openNotepad(){
+    if(connected){
+        document.getElementById("dashboard").style.display = "none";
+        document.getElementById("notepad").style.display = "block";
+        speak("Opening notepad");
+    } else {
+        speak("Device not connected");
+    }
+}
+
+function goBack(){
+    document.getElementById("notepad").style.display = "none";
+    document.getElementById("dashboard").style.display = "grid";
+    speak("Back");
+}
+
+/* ---------- UTILITIES ---------- */
+function copyText(){
+    let editor = document.getElementById("editor");
+    navigator.clipboard.writeText(editor.value);
+    speak("Copied");
+}
+
+function toggleTheme(){
+    darkMode = !darkMode;
+    document.body.classList.toggle("light-mode");
+    document.getElementById("themeLabel").innerText = darkMode ? "Dark" : "Light";
+    speak(darkMode ? "Dark mode" : "Light mode");
+}
+
+function playTypingSound(){
+    let sound = document.getElementById("typeSound");
+    sound.currentTime = 0;
+    sound.play();
+}
+</script>
+
+</body>
+</html>
